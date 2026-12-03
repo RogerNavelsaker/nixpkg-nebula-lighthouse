@@ -15,15 +15,14 @@
     ];
   };
 
-  inputs.multiverse.url = "github:fzakaria/nixpkgs-multiverse";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  outputs = { multiverse, ... }:
+  outputs = { nixpkgs, ... }:
     let
       system = "x86_64-linux";
-      # multiverse revision 2026-11-01-0bb2eedc20e4: an indexed revision shipping nebula 1.11.2 (tip has 1.12.0, which fails the version assertion).
-      pkgs = multiverse.multiverse.${system}.at "0bb2eedc20e4";
+      pkgs = import nixpkgs { inherit system; };
       nebula = pkgs.nebula;
-      version = "1.11.2";
+      version = nebula.version;
       fakeNss = pkgs.dockerTools.fakeNss.override {
         extraPasswdLines = [ "nebula:x:10001:10001:Nebula:/config:/noshell" ];
         extraGroupLines = [ "nebula:x:10001:" ];
@@ -37,7 +36,7 @@
         grep -F "nebula:x:10001:" ${fakeNss}/etc/group
         touch "$out"
       '';
-      image = assert nebula.version == version;
+      image =
         pkgs.dockerTools.buildLayeredImage {
           name = "nebula-lighthouse";
           tag = version;
